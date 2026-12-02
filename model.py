@@ -219,3 +219,33 @@ class DQN(nn.Module):
         # Return Q-values for all actions (no output activation).
         return self.out(x)
 
+# Step 6 - epsilon_schedule
+def epsilon_schedule(t, anneal_steps, start=1.0, end=0.1):
+    """
+    Calculate epsilon using a linear exploration schedule.
+
+    Epsilon decreases linearly from start to end over anneal_steps.
+    After the annealing period, epsilon remains fixed at end.
+
+    Args:
+        t: Number of agent steps completed so far.
+        anneal_steps: Total number of steps in the annealing period.
+        start: Initial epsilon value (default: 1.0).
+        end: Final epsilon value (default: 0.1).
+
+    Returns:
+        float: Epsilon value at the current agent step.
+    """
+    # Handle zero or negative annealing durations.
+    if anneal_steps <= 0:
+        return float(end)
+
+    # Keep epsilon at its final value after annealing.
+    if t >= anneal_steps:
+        return float(end)
+
+    # Linearly interpolate between start and end.
+    epsilon = start + (end - start) * t / anneal_steps
+
+    return float(epsilon)
+
