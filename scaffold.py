@@ -6,6 +6,7 @@ Uses functions defined in model.py.
 """
 
 from model import *  # noqa: F401, F403 (pulls in your solution functions)
+import model as model_module
 
 """Deep Q-Learning from Pixels (Mnih et al., 2013, "Playing Atari with Deep Reinforcement Learning").
 
@@ -97,6 +98,8 @@ class CatchGame:
         s[y:y + self.PAD_H, self.paddle:self.paddle + self.PAD_W] = (200, 72, 72)
         return s
 
+# Make CatchGame accessible to functions defined in model.py.
+model_module.CatchGame = CatchGame
 
 def main():
     print("Settings (paper -> this script):")
