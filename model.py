@@ -107,3 +107,37 @@ def clip_reward(r):
     else:
         return 0.0
 
+# Step 4 - phi
+def phi(frames, m=4):
+    """
+    Stack the most recent m preprocessed frames into a single tensor.
+
+    If fewer than m frames are available, repeat the earliest frame
+    at the beginning to produce a fixed-size input.
+
+    Args:
+        frames: Non-empty list of preprocessed frame tensors,
+                each having shape (84, 84).
+        m: Number of frames to stack (default: 4).
+
+    Returns:
+        torch.Tensor: Stacked frames of shape (m, 84, 84),
+                      preserving the original frame dtype.
+    """
+    if not frames:
+        raise ValueError("frames must contain at least one frame.")
+
+    if m <= 0:
+        raise ValueError("m must be a positive integer.")
+
+    # Select the most recent m frames.
+    selected_frames = list(frames[-m:])
+
+    # Repeat the earliest available frame if fewer than m frames exist.
+    if len(selected_frames) < m:
+        padding = [selected_frames[0]] * (m - len(selected_frames))
+        selected_frames = padding + selected_frames
+
+    # Stack frames from oldest to newest.
+    return torch.stack(selected_frames, dim=0)
+
