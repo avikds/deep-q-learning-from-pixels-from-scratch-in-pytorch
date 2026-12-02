@@ -249,3 +249,42 @@ def epsilon_schedule(t, anneal_steps, start=1.0, end=0.1):
 
     return float(epsilon)
 
+# Step 7 - select_action
+def select_action(net, state, epsilon, n_actions, generator):
+    """
+    Select an action using the epsilon-greedy behaviour policy.
+
+    With probability epsilon, select a random action.
+    Otherwise, select the action with the highest predicted Q-value.
+
+    Args:
+        net: Deep Q-Network used to predict action values.
+        state: Stacked state tensor of shape (4, 84, 84).
+        epsilon: Probability of selecting a random action.
+        n_actions: Total number of available actions.
+        generator: PyTorch random number generator for reproducibility.
+
+    Returns:
+        int: Selected action index.
+    """
+    # Draw a random value to decide between exploration and exploitation.
+    u = torch.rand(1, generator=generator).item()
+
+    # Exploration: select a random action without calling the network.
+    if u < epsilon:
+        return int(
+            torch.randint(
+                n_actions,
+                (1,),
+                generator=generator
+            ).item()
+        )
+
+    # Exploitation: choose the action with the highest predicted Q-value.
+    with torch.no_grad():
+        q_values = net(state.unsqueeze(0))
+
+    # argmax selects the lowest index when multiple actions share
+    # the maximum Q-value.
+    return int(q_values.argmax(dim=1).item())
+

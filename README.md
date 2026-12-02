@@ -16,6 +16,7 @@ python scaffold.py
 - [x] **4.** phi
 - [x] **5.** DQN
 - [x] **6.** epsilon_schedule
+- [x] **7.** select_action
 
 ---
 
