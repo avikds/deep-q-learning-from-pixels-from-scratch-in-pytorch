@@ -14,6 +14,7 @@ python scaffold.py
 - [x] **2.** skip_frames
 - [x] **3.** clip_reward
 - [x] **4.** phi
+- [x] **5.** DQN
 
 ---
 

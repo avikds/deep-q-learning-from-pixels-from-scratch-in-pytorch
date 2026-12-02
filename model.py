@@ -141,3 +141,81 @@ def phi(frames, m=4):
     # Stack frames from oldest to newest.
     return torch.stack(selected_frames, dim=0)
 
+# Step 5 - DQN
+import torch.nn as nn
+import torch.nn.functional as F
+
+
+class DQN(nn.Module):
+    """
+    Deep Q-Network (DQN) based on the 2013 DeepMind Atari architecture.
+
+    Architecture:
+        Input:  (B, 4, 84, 84)
+        Conv1:  16 filters, 8x8 kernel, stride 4
+        Conv2:  32 filters, 4x4 kernel, stride 2
+        FC:     256 units with ReLU activation
+        Output: One linear Q-value per available action.
+    """
+
+    def __init__(self, n_actions):
+        """
+        Initialize the Deep Q-Network.
+
+        Args:
+            n_actions (int): Number of available actions.
+        """
+        super().__init__()
+
+        # First convolutional layer:
+        # 4 input channels -> 16 output channels.
+        self.conv1 = nn.Conv2d(
+            4, 16,
+            kernel_size=8,
+            stride=4
+        )
+
+        # Second convolutional layer:
+        # 16 input channels -> 32 output channels.
+        self.conv2 = nn.Conv2d(
+            16, 32,
+            kernel_size=4,
+            stride=2
+        )
+
+        # Fully connected layer:
+        # 32 feature maps of size 9x9 -> 256 hidden units.
+        self.fc = nn.Linear(32 * 9 * 9, 256)
+
+        # Output layer: one Q-value for each available action.
+        self.out = nn.Linear(256, n_actions)
+
+    def forward(self, x):
+        """
+        Compute Q-values for all available actions.
+
+        Args:
+            x (torch.Tensor): Batch of stacked frames with shape
+                              (B, 4, 84, 84), either uint8 or float32.
+
+        Returns:
+            torch.Tensor: Q-values with shape (B, n_actions).
+        """
+        # Normalize pixel values to the range [0, 1].
+        x = x.float() / 255.0
+
+        # First convolution followed by ReLU activation.
+        x = F.relu(self.conv1(x))
+
+        # Second convolution followed by ReLU activation.
+        x = F.relu(self.conv2(x))
+
+        # Flatten convolutional feature maps.
+        x = x.view(x.size(0), -1)
+
+        # Fully connected layer followed by ReLU activation.
+        x = F.relu(self.fc(x))
+
+        # Return Q-values for all actions (no output activation).
+        return self.out(x)
+
