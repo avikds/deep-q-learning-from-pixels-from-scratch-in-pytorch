@@ -584,3 +584,194 @@ def average_max_q(net, states):
     # Return the result as a Python float.
     return float(avg_q.item())
 
+# Step 13 - deep_q_learning
+import numpy as np
+
+
+def deep_q_learning(
+    n_steps,
+    capacity,
+    heldout,
+    seed=0,
+    k=4,
+    gamma=0.95,
+    lr=2.5e-4,
+    anneal_steps=2000,
+    batch_size=32,
+    eval_every=500,
+    eval_episodes=10
+):
+    """
+    Train a Deep Q-Network using experience replay.
+
+    The agent learns from pixel observations using an epsilon-greedy
+    policy, frame skipping, clipped rewards, and RMSProp optimization.
+
+    Periodically evaluates the agent using:
+        1. Average unclipped reward per episode.
+        2. Average maximum predicted Q-value on held-out states.
+
+    Args:
+        n_steps: Total number of agent steps to perform.
+        capacity: Maximum replay memory capacity.
+        heldout: Fixed tensor of held-out states for evaluation.
+        seed: Random seed (default: 0).
+        k: Number of frames per agent action (default: 4).
+        gamma: Discount factor (default: 0.95).
+        lr: RMSProp learning rate (default: 2.5e-4).
+        anneal_steps: Epsilon annealing duration (default: 2000).
+        batch_size: Replay minibatch size (default: 32).
+        eval_every: Evaluation interval in agent steps (default: 500).
+        eval_episodes: Number of episodes per evaluation (default: 10).
+
+    Returns:
+        dict: Contains the trained network, evaluation history,
+              replay memory, number of updates, and completed episodes.
+    """
+    # Set up reproducibility.
+    torch.manual_seed(seed)
+
+    # Initialize the Deep Q-Network.
+    net = DQN(len(CatchGame.ACTIONS))
+
+    # Initialize RMSProp optimizer.
+    optimizer = torch.optim.RMSprop(
+        net.parameters(),
+        lr=lr
+    )
+
+    # Initialize the random generator for training.
+    g = torch.Generator().manual_seed(seed)
+
+    # Initialize experience replay memory.
+    memory = ReplayMemory(capacity)
+
+    # Initialize the Catch environment.
+    game = CatchGame(seed)
+
+    # Initialize training counters.
+    t = 0
+    updates = 0
+    episodes = 0
+
+    # Store evaluation measurements throughout training.
+    history = []
+
+    # Train until the specified number of agent steps is reached.
+    while t < n_steps:
+
+        # Reset the environment and preprocess the initial screen.
+        frames = [preprocess(game.reset())]
+
+        # Construct the initial stacked state.
+        state = phi(frames)
+
+        done = False
+
+        # Play the current episode until termination or the step budget.
+        while not done and t < n_steps:
+
+            # Calculate the current exploration probability.
+            epsilon = epsilon_schedule(t, anneal_steps)
+
+            # Select an action using the epsilon-greedy policy.
+            action = select_action(
+                net,
+                state,
+                epsilon,
+                len(game.ACTIONS),
+                g
+            )
+
+            # Execute the action for k frames.
+            screen, reward, done = skip_frames(
+                game,
+                action,
+                k
+            )
+
+            # Preprocess the resulting screen.
+            frames.append(preprocess(screen))
+
+            # Construct the next stacked state.
+            next_state = phi(frames)
+
+            # Store the transition with its clipped training reward.
+            memory.push(
+                state,
+                action,
+                clip_reward(reward),
+                next_state,
+                done
+            )
+
+            # Move to the next state.
+            state = next_state
+
+            # Perform one DQN update when enough transitions are available.
+            if len(memory) >= batch_size:
+                batch = memory.sample(batch_size, g)
+
+                dqn_update(
+                    net,
+                    optimizer,
+                    batch,
+                    gamma
+                )
+
+                updates += 1
+
+            # Advance the agent-step counter.
+            t += 1
+
+            # Periodically evaluate the current network.
+            if t % eval_every == 0:
+
+                # Collect unclipped rewards from independent evaluation games.
+                eval_rewards = []
+
+                # Use a fresh, reproducible generator for this evaluation.
+                e = torch.Generator().manual_seed(seed + 1)
+
+                for i in range(eval_episodes):
+
+                    # Create a separate environment for each evaluation episode.
+                    eval_game = CatchGame(10_000 + i)
+
+                    # Play using a fixed epsilon of 0.05.
+                    reward, _ = play_episode(
+                        eval_game,
+                        net,
+                        0.05,
+                        e,
+                        k
+                    )
+
+                    eval_rewards.append(reward)
+
+                # Calculate the average evaluation reward.
+                avg_reward = float(np.mean(eval_rewards))
+
+                # Calculate the average maximum predicted Q-value.
+                avg_max_q = average_max_q(net, heldout)
+
+                # Record the evaluation results.
+                history.append({
+                    "step": t,
+                    "avg_reward": avg_reward,
+                    "avg_max_q": avg_max_q
+                })
+
+        # Count the episode only if the game actually terminated.
+        if done:
+            episodes += 1
+
+    # Return the trained network and experiment statistics.
+    return {
+        "net": net,
+        "history": history,
+        "memory": memory,
+        "updates": updates,
+        "episodes": episodes
+    }
+

@@ -22,6 +22,7 @@ python scaffold.py
 - [x] **10.** dqn_update
 - [x] **11.** play_episode
 - [x] **12.** average_max_q
+- [x] **13.** deep_q_learning
 
 ---
 
