@@ -440,3 +440,57 @@ def q_targets(net, rewards, next_states, terminals, gamma):
 
     return targets.float()
 
+# Step 10 - dqn_update
+def dqn_update(net, optimizer, batch, gamma):
+    """
+    Perform one Deep Q-Network optimization step on a replay minibatch.
+
+    The update minimizes the mean squared error between the predicted
+    Q-values of the selected actions and their Bellman targets.
+
+    Args:
+        net: Deep Q-Network being trained.
+        optimizer: Optimizer used to update the network parameters
+                   (RMSProp as specified in the project).
+        batch: Tuple containing:
+            states:      Batch of current states.
+            actions:     Actions taken in those states.
+            rewards:     Rewards received.
+            next_states: Batch of next states.
+            terminals:   Boolean terminal-state indicators.
+        gamma: Discount factor for future rewards.
+
+    Returns:
+        float: Mean squared error loss before the optimization step.
+    """
+    # Unpack the replay minibatch.
+    states, actions, rewards, next_states, terminals = batch
+
+    # Compute Bellman targets using the same network being trained.
+    # q_targets() handles terminal states and disables target gradients.
+    y = q_targets(net, rewards, next_states, terminals, gamma)
+
+    # Predict Q-values for all available actions in the current states.
+    q_values = net(states)
+
+    # Extract the Q-value corresponding to the action taken in each state.
+    q = q_values.gather(1, actions.long().unsqueeze(1)).squeeze(1)
+
+    # Calculate the mean squared error between targets and predictions.
+    loss = ((y - q) ** 2).mean()
+
+    # Save the loss before updating the network parameters.
+    loss_value = float(loss.item())
+
+    # Clear gradients from the previous optimization step.
+    optimizer.zero_grad()
+
+    # Backpropagate the loss through the network.
+    loss.backward()
+
+    # Update network parameters using the optimizer.
+    optimizer.step()
+
+    # Return the loss as a Python float.
+    return loss_value
+
