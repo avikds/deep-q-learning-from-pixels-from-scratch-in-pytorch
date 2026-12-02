@@ -89,3 +89,21 @@ def skip_frames(game, action, k=4):
     # Return the screen after the last frame played.
     return game.screen(), total_reward, done
 
+# Step 3 - clip_reward
+def clip_reward(r):
+    """
+    Clip a reward to its sign for DQN training.
+
+    Args:
+        r: Reward value (Python or NumPy scalar).
+
+    Returns:
+        float: 1.0 if positive, -1.0 if negative, or 0.0 if zero.
+    """
+    if r > 0:
+        return 1.0
+    elif r < 0:
+        return -1.0
+    else:
+        return 0.0
+
