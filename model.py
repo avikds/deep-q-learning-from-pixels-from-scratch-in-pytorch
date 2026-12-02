@@ -53,3 +53,39 @@ def preprocess(frame, top=18):
     # Round pixel values and convert to uint8.
     return cropped.round().to(torch.uint8)
 
+# Step 2 - skip_frames
+def skip_frames(game, action, k=4):
+    """
+    Repeat an action for up to k consecutive frames.
+
+    Stops early if the game ends and returns the screen after
+    the last frame played.
+
+    Args:
+        game: CatchGame environment with step() and screen() methods.
+        action: Action to execute during each frame.
+        k: Maximum number of frames to advance (default: 4).
+
+    Returns:
+        tuple: (last_screen, total_reward, done)
+            last_screen: Screen after the last frame played.
+            total_reward: Sum of rewards across all executed frames.
+            done: Whether the game has ended.
+    """
+    total_reward = 0
+    done = False
+
+    # Repeat the same action for up to k frames.
+    for _ in range(k):
+        reward, done = game.step(action)
+
+        # Accumulate rewards from each executed frame.
+        total_reward += reward
+
+        # Stop immediately when the game ends.
+        if done:
+            break
+
+    # Return the screen after the last frame played.
+    return game.screen(), total_reward, done
+

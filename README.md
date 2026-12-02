@@ -11,6 +11,7 @@ python scaffold.py
 ## Steps
 
 - [x] **1.** preprocess
+- [x] **2.** skip_frames
 
 ---
 
