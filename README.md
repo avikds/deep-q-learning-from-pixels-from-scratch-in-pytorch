@@ -23,6 +23,7 @@ python scaffold.py
 - [x] **11.** play_episode
 - [x] **12.** average_max_q
 - [x] **13.** deep_q_learning
+- [x] **14.** replay_experiment
 
 ---
 

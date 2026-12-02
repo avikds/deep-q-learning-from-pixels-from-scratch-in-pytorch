@@ -775,3 +775,123 @@ def deep_q_learning(
         "episodes": episodes
     }
 
+# Step 14 - replay_experiment
+def replay_experiment(
+    n_steps=4000,
+    seed=0,
+    capacity=2000,
+    eval_every=500,
+    eval_episodes=10,
+    n_heldout=500
+):
+    """
+    Compare Deep Q-Learning with and without experience replay.
+
+    The experiment:
+        1. Collects held-out states using a random policy before training.
+        2. Measures the random policy's average episode reward.
+        3. Trains one agent with a replay memory of the specified capacity.
+        4. Trains another agent with a memory of only 32 transitions.
+
+    Both training runs use the same number of agent steps and evaluation
+    settings, allowing their performance to be compared fairly.
+
+    Args:
+        n_steps: Number of agent steps for each training run.
+        seed: Random seed for reproducibility.
+        capacity: Replay memory capacity for the agent with replay.
+        eval_every: Number of agent steps between evaluations.
+        eval_episodes: Number of episodes per evaluation.
+        n_heldout: Number of held-out states collected before training.
+
+    Returns:
+        dict: Experiment results containing:
+            heldout: Fixed tensor of held-out states.
+            random_score: Average reward of the random policy.
+            runs: Results from both training configurations.
+    """
+
+    # ---------------------------------------------------------
+    # 1. Collect held-out states using the random policy.
+    # ---------------------------------------------------------
+
+    h = torch.Generator().manual_seed(seed + 2)
+
+    heldout_states = []
+    i = 0
+
+    # Collect complete episodes until enough held-out states exist.
+    while len(heldout_states) < n_heldout:
+
+        _, states = play_episode(
+            CatchGame(20_000 + i),
+            None,
+            1.0,
+            h
+        )
+
+        heldout_states.extend(states)
+        i += 1
+
+    # Keep exactly the first n_heldout states.
+    heldout = torch.stack(heldout_states[:n_heldout])
+
+    # ---------------------------------------------------------
+    # 2. Evaluate the random policy.
+    # ---------------------------------------------------------
+
+    e = torch.Generator().manual_seed(seed + 1)
+
+    random_scores = [
+        play_episode(
+            CatchGame(10_000 + i),
+            None,
+            1.0,
+            e
+        )[0]
+        for i in range(eval_episodes)
+    ]
+
+    # Calculate the mean unclipped episode reward.
+    random_score = float(np.mean(random_scores))
+
+    # ---------------------------------------------------------
+    # 3. Train an agent WITH experience replay.
+    # ---------------------------------------------------------
+
+    with_replay = deep_q_learning(
+        n_steps,
+        capacity,
+        heldout,
+        seed=seed,
+        eval_every=eval_every,
+        eval_episodes=eval_episodes
+    )
+
+    # ---------------------------------------------------------
+    # 4. Train an agent WITHOUT experience replay.
+    # ---------------------------------------------------------
+
+    # A capacity of 32 stores only one training minibatch.
+    without_replay = deep_q_learning(
+        n_steps,
+        32,
+        heldout,
+        seed=seed,
+        eval_every=eval_every,
+        eval_episodes=eval_episodes
+    )
+
+    # ---------------------------------------------------------
+    # 5. Return the complete experiment results.
+    # ---------------------------------------------------------
+
+    return {
+        "heldout": heldout,
+        "random_score": random_score,
+        "runs": {
+            "with replay": with_replay,
+            "without replay": without_replay
+        }
+    }
+
