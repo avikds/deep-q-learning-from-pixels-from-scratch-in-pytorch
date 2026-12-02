@@ -557,3 +557,30 @@ def play_episode(game, net, epsilon, generator, k=4):
     # Return the actual episode score and all observed states.
     return score, states
 
+# Step 12 - average_max_q
+def average_max_q(net, states):
+    """
+    Calculate the average maximum predicted Q-value across held-out states.
+
+    Args:
+        net: Trained Deep Q-Network.
+        states: Tensor of held-out states with shape (n, 4, 84, 84).
+
+    Returns:
+        float: Mean of the maximum predicted Q-values across all states.
+    """
+    # Disable gradient tracking during evaluation.
+    with torch.no_grad():
+
+        # Compute Q-values for all actions across the held-out states.
+        q_values = net(states)
+
+        # Find the maximum Q-value for each state.
+        max_q_values = q_values.max(dim=1).values
+
+        # Calculate the average maximum Q-value.
+        avg_q = max_q_values.mean()
+
+    # Return the result as a Python float.
+    return float(avg_q.item())
+

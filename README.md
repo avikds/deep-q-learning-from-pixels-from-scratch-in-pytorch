@@ -21,6 +21,7 @@ python scaffold.py
 - [x] **9.** q_targets
 - [x] **10.** dqn_update
 - [x] **11.** play_episode
+- [x] **12.** average_max_q
 
 ---
 
