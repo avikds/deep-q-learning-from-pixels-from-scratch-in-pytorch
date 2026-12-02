@@ -288,3 +288,103 @@ def select_action(net, state, epsilon, n_actions, generator):
     # the maximum Q-value.
     return int(q_values.argmax(dim=1).item())
 
+# Step 8 - ReplayMemory
+class ReplayMemory:
+    """
+    Experience replay memory that stores the most recent transitions.
+
+    Each transition consists of:
+        (state, action, reward, next_state, terminal)
+
+    The memory uses a circular-buffer mechanism. Once its capacity
+    is reached, new transitions overwrite the oldest transitions.
+    """
+
+    def __init__(self, capacity):
+        """
+        Initialize the replay memory.
+
+        Args:
+            capacity (int): Maximum number of transitions to store.
+        """
+        if capacity <= 0:
+            raise ValueError("capacity must be a positive integer.")
+
+        self.capacity = capacity
+        self.data = []
+        self.pos = 0
+
+    def __len__(self):
+        """Return the number of transitions currently stored."""
+        return len(self.data)
+
+    def push(self, state, action, reward, next_state, terminal):
+        """
+        Store a transition in the replay memory.
+
+        If the memory is full, overwrite the oldest transition.
+
+        Args:
+            state: Current state tensor.
+            action: Action taken.
+            reward: Reward received.
+            next_state: State resulting from the action.
+            terminal: Whether the episode has terminated.
+        """
+        # Store the transition as a tuple.
+        transition = (state, action, reward, next_state, terminal)
+
+        # Append new transitions until the memory reaches capacity.
+        if len(self.data) < self.capacity:
+            self.data.append(transition)
+        else:
+            # Overwrite the oldest transition using circular indexing.
+            self.data[self.pos] = transition
+
+        # Advance the write position and wrap around when necessary.
+        self.pos = (self.pos + 1) % self.capacity
+
+    def sample(self, batch_size, generator):
+        """
+        Sample a uniformly random minibatch without replacement.
+
+        Args:
+            batch_size (int): Number of transitions to sample.
+            generator (torch.Generator): Random generator for
+                                         reproducible sampling.
+
+        Returns:
+            tuple:
+                states:      Tensor of shape (B, 4, 84, 84).
+                actions:     torch.int64 tensor of shape (B,).
+                rewards:     torch.float32 tensor of shape (B,).
+                next_states: Tensor of shape (B, 4, 84, 84).
+                terminals:   torch.bool tensor of shape (B,).
+        """
+        if batch_size <= 0 or batch_size > len(self):
+            raise ValueError(
+                "batch_size must be positive and cannot exceed "
+                "the number of stored transitions."
+            )
+
+        # Generate random indices without replacement.
+        idx = torch.randperm(
+            len(self),
+            generator=generator
+        )[:batch_size]
+
+        # Retrieve the sampled transitions in their selected order.
+        batch = [self.data[i] for i in idx.tolist()]
+
+        # Separate transitions into individual components.
+        states, actions, rewards, next_states, terminals = zip(*batch)
+
+        # Convert the sampled components into appropriately typed tensors.
+        states = torch.stack(states)
+        actions = torch.tensor(actions, dtype=torch.int64)
+        rewards = torch.tensor(rewards, dtype=torch.float32)
+        next_states = torch.stack(next_states)
+        terminals = torch.tensor(terminals, dtype=torch.bool)
+
+        return states, actions, rewards, next_states, terminals
+
