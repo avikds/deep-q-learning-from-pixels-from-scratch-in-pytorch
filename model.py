@@ -1,0 +1,55 @@
+"""
+Deep Q-Learning from Pixels from Scratch in PyTorch
+
+Assembled from your step-by-step solutions.
+"""
+
+import numpy as np
+
+# Step 1 - preprocess
+import torch
+
+def preprocess(frame, top=18):
+    """
+    Convert a raw RGB frame into an 84x84 grayscale image.
+
+    Processing pipeline:
+        1. Convert the RGB frame to float32.
+        2. Convert RGB values to grayscale using luminance weights.
+        3. Down-sample to 110x84 using nearest-neighbour interpolation.
+        4. Crop 84 rows starting from the specified top position.
+        5. Round pixel values and convert to uint8.
+
+    Args:
+        frame: RGB image as a NumPy uint8 array of shape (H, W, 3).
+        top: Starting row of the 84x84 playing-area crop (default: 18).
+
+    Returns:
+        torch.Tensor: Grayscale image of shape (84, 84), dtype torch.uint8.
+    """
+    # Convert the input frame to a float32 tensor.
+    frame = torch.as_tensor(frame, dtype=torch.float32)
+
+    # Obtain the original frame dimensions.
+    H, W, C = frame.shape
+
+    # Convert RGB to grayscale using luminance weights.
+    gray = (
+        0.299 * frame[:, :, 0]
+        + 0.587 * frame[:, :, 1]
+        + 0.114 * frame[:, :, 2]
+    )
+
+    # Compute nearest-neighbour source indices for 110x84 resizing.
+    row_indices = (torch.arange(110, device=frame.device) * H) // 110
+    col_indices = (torch.arange(84, device=frame.device) * W) // 84
+
+    # Down-sample the grayscale image to 110x84.
+    resized = gray[row_indices[:, None], col_indices[None, :]]
+
+    # Crop the 84x84 playing area.
+    cropped = resized[top:top + 84, :]
+
+    # Round pixel values and convert to uint8.
+    return cropped.round().to(torch.uint8)
+
