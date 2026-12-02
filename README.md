@@ -18,6 +18,7 @@ python scaffold.py
 - [x] **6.** epsilon_schedule
 - [x] **7.** select_action
 - [x] **8.** ReplayMemory
+- [x] **9.** q_targets
 
 ---
 

@@ -388,3 +388,55 @@ class ReplayMemory:
 
         return states, actions, rewards, next_states, terminals
 
+# Step 9 - q_targets
+def q_targets(net, rewards, next_states, terminals, gamma):
+    """
+    Compute Q-learning targets using the online Deep Q-Network.
+
+    Terminal transitions use their immediate reward only.
+    Non-terminal transitions include the discounted maximum
+    predicted Q-value of the next state.
+
+    Target computation is performed without gradient tracking.
+
+    Args:
+        net: The DQN being trained.
+        rewards: Float tensor of shape (B,).
+        next_states: Batch of next states with shape (B, 4, 84, 84).
+        terminals: Boolean tensor of shape (B,).
+        gamma: Discount factor for future rewards.
+
+    Returns:
+        torch.Tensor: Float tensor of Q-learning targets with shape (B,).
+    """
+    # Compute targets without tracking gradients.
+    with torch.no_grad():
+
+        # Predict Q-values for all actions in the next states.
+        next_q_values = net(next_states)
+
+        # Select the maximum predicted Q-value for each next state.
+        max_next_q_values = next_q_values.max(dim=1).values
+
+        # Ensure rewards and terminal flags are on the network's device.
+        rewards = rewards.to(
+            device=next_q_values.device,
+            dtype=torch.float32
+        )
+
+        terminals = terminals.to(
+            device=next_q_values.device,
+            dtype=torch.bool
+        )
+
+        # Create a mask: 1 for non-terminal states, 0 for terminal states.
+        non_terminal_mask = (~terminals).float()
+
+        # Calculate the Q-learning targets.
+        targets = (
+            rewards
+            + gamma * max_next_q_values * non_terminal_mask
+        )
+
+    return targets.float()
+
