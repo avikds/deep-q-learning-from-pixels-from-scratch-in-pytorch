@@ -494,3 +494,66 @@ def dqn_update(net, optimizer, batch, gamma):
     # Return the loss as a Python float.
     return loss_value
 
+# Step 11 - play_episode
+def play_episode(game, net, epsilon, generator, k=4):
+    """
+    Play one complete Catch game episode using an epsilon-greedy policy.
+
+    The agent observes a state every k frames, selects an action,
+    and receives the screen after the skipped frames have been played.
+
+    Args:
+        game: CatchGame environment.
+        net: Deep Q-Network used for action selection. Can be None
+             when epsilon=1.0 (pure random policy).
+        epsilon: Probability of selecting a random action.
+        generator: PyTorch random number generator for reproducibility.
+        k: Number of frames to skip per agent action (default: 4).
+
+    Returns:
+        tuple:
+            score (float or numeric): Total unclipped game reward.
+            states (list): Stacked state tensors observed by the agent,
+                           each having shape (4, 84, 84).
+    """
+    # Reset the environment and preprocess the initial screen.
+    frames = [preprocess(game.reset())]
+
+    # Initialize the actual, unclipped episode score.
+    score = 0
+
+    # Store the states observed by the agent during the episode.
+    states = []
+
+    done = False
+
+    # Continue until the game terminates.
+    while not done:
+
+        # Construct the current state from the latest four frames.
+        state = phi(frames)
+
+        # Record the state on which the agent will act.
+        states.append(state)
+
+        # Select an action using the epsilon-greedy behaviour policy.
+        action = select_action(
+            net,
+            state,
+            epsilon,
+            len(game.ACTIONS),
+            generator
+        )
+
+        # Execute the action for up to k frames.
+        screen, reward, done = skip_frames(game, action, k)
+
+        # Accumulate the real, unclipped game reward.
+        score += reward
+
+        # Preprocess the screen returned after the skipped frames.
+        frames.append(preprocess(screen))
+
+    # Return the actual episode score and all observed states.
+    return score, states
+

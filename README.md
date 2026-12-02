@@ -20,6 +20,7 @@ python scaffold.py
 - [x] **8.** ReplayMemory
 - [x] **9.** q_targets
 - [x] **10.** dqn_update
+- [x] **11.** play_episode
 
 ---
 
